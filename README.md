@@ -71,6 +71,14 @@ item-tracker-web/
 
 ---
 
+## 🚀 Deploy on Netlify
+
+The site is static HTML in `public/`. `netlify.toml` configures Netlify to publish that directory without running the unrelated Create React App build.
+
+For Google sign-in, add the production hostname shown in Netlify under Firebase Authentication → Settings → Authorized domains. Firebase mode is stored per browser origin, so enable it once on the deployed site.
+
+---
+
 ## 🔐 การใช้งาน Admin
 
 1. ไปที่หน้าแรก

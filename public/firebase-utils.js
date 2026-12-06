@@ -75,13 +75,28 @@ function getFirebaseAdminGate() {
     firebaseAdminMessage = firebaseAdminGate.querySelector('#firebaseAdminMessage');
 
     firebaseAdminGate.querySelector('#firebaseAdminSignIn').addEventListener('click', async function() {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+
         try {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
             await auth.signInWithPopup(provider);
         } catch (error) {
             console.error('Firebase sign-in failed:', error);
-            firebaseAdminMessage.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
+            if (error.code === 'auth/popup-blocked') {
+                try {
+                    await auth.signInWithRedirect(provider);
+                    return;
+                } catch (redirectError) {
+                    console.error('Firebase redirect sign-in failed:', redirectError);
+                    error = redirectError;
+                }
+            }
+
+            if (error.code === 'auth/unauthorized-domain') {
+                firebaseAdminMessage.textContent = `โดเมน ${window.location.hostname} ยังไม่ได้รับอนุญาตใน Firebase Authentication → Settings → Authorized domains`;
+            } else {
+                firebaseAdminMessage.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ');
+            }
         }
     });
 
