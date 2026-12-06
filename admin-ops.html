@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Operations</title>
+    <link rel="stylesheet" href="main.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <!-- Firebase Config -->
+    <script src="firebase-config.js"></script>
+    <!-- Firebase Utils -->
+    <script src="firebase-utils.js"></script>
+</head>
+<body>
+    <div class="order-bg">
+        <div class="order-container admin-container">
+            <h2 class="admin-title">แผงจัดการ (ยกเลิก / แก้ไข)</h2>
+
+            <label for="selectCustomer">เลือกชื่อลูกค้าที่ต้องการจัดการ</label>
+            <input id="filterCustomer" class="admin-input" placeholder="กรองชื่อลูกค้า (พิมพ์เพื่อค้นหา)">
+            <select id="selectCustomer" class="admin-input"></select>
+
+            <div id="ordersList" style="margin-top:18px"></div>
+
+            <div style="display:flex; gap:12px; margin-top:18px;">
+                <button id="cancelBtn" class="admin-btn" type="button">ยกเลิกรายการที่เลือก</button>
+                <button id="toggleEditBtn" class="admin-btn" type="button">เข้าสู่โหมดแก้ไข</button>
+            </div>
+
+            <div id="opsMsg" class="admin-msg"></div>
+
+            <button type="button" class="admin-btn back-btn" onclick="window.location.href='admin.html'">กลับไปหน้าเพิ่มสินค้า</button>
+            <button type="button" class="admin-btn back-btn" onclick="window.location.href='index.html'">กลับไปหน้าแรก</button>
+        </div>
+    </div>
+
+    <!-- Confirm modal -->
+    <div id="confirmModal" class="modal-backdrop" style="display:none">
+        <div class="modal">
+            <h3>ยืนยันการยกเลิก</h3>
+            <p id="confirmText">คุณต้องการยกเลิกรายการนี้หรือไม่? การกระทำนี้สามารถย้อนกลับได้ชั่วคราว</p>
+            <div class="actions">
+                <button id="confirmCancel" class="admin-btn small" type="button">ยกเลิก</button>
+                <button id="confirmOk" class="admin-btn small" type="button">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- snackbar / undo -->
+    <div id="snackbar" class="snackbar" style="display:none">
+        <div id="snackText">ยกเลิกรายการเรียบร้อย</div>
+        <button id="undoBtn" class="action">ยกเลิกการลบ</button>
+    </div>
+
+    <script>
+        let unsubscribeOrders = null;
+        let currentOrders = {};
+
+        // Load customers from Firebase or localStorage and populate select
+        function loadCustomers(ordersData) {
+            currentOrders = ordersData || {};
+            const select = document.getElementById('selectCustomer');
+            select.innerHTML = '';
+            const keys = Object.keys(currentOrders);
+            if (keys.length === 0) {
+                const opt = document.createElement('option');
+                opt.textContent = 'ไม่มีข้อมูลลูกค้า';
+                opt.value = '';
+                select.appendChild(opt);
+                renderOrders([]);
+                return;
+            }
+            keys.forEach(k => {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = k;
+                select.appendChild(opt);
+            });
+            renderOrders(Array.isArray(currentOrders[select.value]) ? currentOrders[select.value] : []);
+        }
+
+        // Start real-time sync for orders
+        function startRealtimeSync() {
+            if (unsubscribeOrders) {
+                unsubscribeOrders();
+            }
+            unsubscribeOrders = subscribeOrders((ordersData) => {
+                loadCustomers(ordersData);
+            });
+        }
+
+        function renderOrders(list) {
+            const container = document.getElementById('ordersList');
+            container.innerHTML = '';
+            if (!list || list.length === 0) {
+                container.textContent = 'ไม่มีรายการสำหรับลูกค้าคนนี้';
+                return;
+            }
+            list.forEach((o, idx) => {
+                const el = document.createElement('div');
+                el.className = 'order-item';
+                const status = escapeHtml(o.status || 'รอจัดส่ง');
+                const image = escapeHtml(sanitizeImageUrl(o.img) || 'https://via.placeholder.com/100');
+                const name = escapeHtml(o.name);
+                const link = escapeHtml(sanitizeWebUrl(o.link) || '#');
+                el.innerHTML = `
+                    <img src="${image}" alt="img">
+                    <div class="order-detail">
+                        <div class="order-title">${name}</div>
+                        <a class="order-link" href="${link}" target="_blank" rel="noopener noreferrer">ลิ้งค์สินค้า</a>
+                        <div style="margin-top:6px; color:var(--muted); font-size:0.95rem">สถานะ: <span class="status-text">${status}</span>
+                            <input class="status-input" data-idx="${idx}" type="text" placeholder="พิมพ์สถานะ" style="display:none; margin-left:8px; padding:4px 6px; border-radius:6px; border:1px solid #ddd;">
+                        </div>
+                    </div>
+                    <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+                        <input type="radio" name="selectedOrder" value="${idx}" aria-label="เลือกรายการ">
+                        <button class="admin-btn small edit-btn" data-idx="${idx}" style="display:none;">แก้ไข</button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        document.getElementById('selectCustomer').addEventListener('change', function() {
+            renderOrders(Array.isArray(currentOrders[this.value]) ? currentOrders[this.value] : []);
+        });
+
+        // filter customer list by input
+        document.getElementById('filterCustomer').addEventListener('input', function(){
+            const q = this.value.trim().toLowerCase();
+            const select = document.getElementById('selectCustomer');
+            select.innerHTML = '';
+            Object.keys(currentOrders).filter(k => k.toLowerCase().includes(q)).forEach(k => {
+                const opt = document.createElement('option'); opt.value = k; opt.textContent = k; select.appendChild(opt);
+            });
+            renderOrders(Array.isArray(currentOrders[select.value]) ? currentOrders[select.value] : []);
+        });
+
+        // keyboard shortcut: press 'e' to toggle edit mode
+        document.addEventListener('keydown', function(ev){
+            if(ev.key === 'e' || ev.key === 'E'){
+                ev.preventDefault();
+                document.getElementById('toggleEditBtn').click();
+            }
+        });
+
+        // cancel flow uses modal + undo
+        let lastDeleted = null; // { customer, item, idx }
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmText = document.getElementById('confirmText');
+        const snackbar = document.getElementById('snackbar');
+        const snackText = document.getElementById('snackText');
+
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            const select = document.getElementById('selectCustomer');
+            const customer = select.value;
+            if (!customer) return alert('กรุณาเลือกชื่อลูกค้าก่อน');
+            const radios = document.getElementsByName('selectedOrder');
+            let chosen = -1;
+            for (const r of radios) if (r.checked) chosen = parseInt(r.value, 10);
+            if (chosen === -1) return alert('กรุณาเลือกหนึ่งรายการเพื่อยกเลิก');
+            const customerOrders = Array.isArray(currentOrders[customer]) ? currentOrders[customer] : [];
+            if (!customerOrders[chosen]) return alert('ไม่พบรายการ');
+            // show modal
+            confirmText.textContent = `ยืนยันยกเลิกรายการ "${customerOrders[chosen].name}" ของ ${customer} ?`;
+            confirmModal.style.display = 'flex';
+            // store selection temporarily on the modal confirm button dataset
+            document.getElementById('confirmOk').dataset.customer = customer;
+            document.getElementById('confirmOk').dataset.idx = chosen;
+        });
+
+        document.getElementById('confirmCancel').addEventListener('click', function(){
+            confirmModal.style.display = 'none';
+        });
+
+        document.getElementById('confirmOk').addEventListener('click', async function(){
+            const customer = this.dataset.customer;
+            const chosen = parseInt(this.dataset.idx,10);
+            const customerOrders = Array.isArray(currentOrders[customer]) ? currentOrders[customer] : [];
+            if (!customerOrders[chosen]) {
+                confirmModal.style.display = 'none';
+                return alert('รายการไม่พบ');
+            }
+            // take copy for undo
+            lastDeleted = { customer, item: customerOrders[chosen], idx: chosen };
+            
+            try {
+                await deleteOrder(customer, chosen);
+                confirmModal.style.display = 'none';
+                // show snackbar with undo
+                snackText.textContent = 'ยกเลิกรายการเรียบร้อย';
+                snackbar.style.display = 'flex';
+                // auto hide after 8s and clear lastDeleted
+                clearTimeout(window._snackTimeout);
+                window._snackTimeout = setTimeout(() => { snackbar.style.display='none'; lastDeleted = null; }, 8000);
+            } catch (error) {
+                console.error('Error deleting order:', error);
+                alert('เกิดข้อผิดพลาด: ' + error.message);
+                confirmModal.style.display = 'none';
+            }
+        });
+
+        // undo
+        document.getElementById('undoBtn').addEventListener('click', async function(){
+            if (!lastDeleted) return;
+            try {
+                const customerOrders = Array.isArray(currentOrders[lastDeleted.customer]) ? currentOrders[lastDeleted.customer] : [];
+                // Insert back at previous index
+                customerOrders.splice(lastDeleted.idx, 0, lastDeleted.item);
+                
+                // Update in Firebase or localStorage
+                if (useFirebase()) {
+                    const customerRef = db.ref(`orders/${firebaseCustomerKey(lastDeleted.customer)}`);
+                    const result = await customerRef.transaction((currentOrders) => {
+                        const orders = Array.isArray(currentOrders) ? currentOrders.slice() : [];
+                        orders.splice(lastDeleted.idx, 0, lastDeleted.item);
+                        return orders;
+                    });
+                    if (!result.committed) {
+                        throw new Error('Unable to restore order');
+                    }
+                } else {
+                    let orders = JSON.parse(localStorage.getItem('orders') || '{}');
+                    if (!orders[lastDeleted.customer]) orders[lastDeleted.customer] = [];
+                    orders[lastDeleted.customer] = customerOrders;
+                    localStorage.setItem('orders', JSON.stringify(orders));
+                }
+                
+                snackbar.style.display = 'none';
+                lastDeleted = null;
+                document.getElementById('opsMsg').textContent = 'คืนค่ารายการเรียบร้อย';
+                setTimeout(()=> document.getElementById('opsMsg').textContent = '', 2000);
+            } catch (error) {
+                console.error('Error undoing delete:', error);
+                alert('เกิดข้อผิดพลาด: ' + error.message);
+            }
+        });
+
+        // Toggle edit mode: show tiny edit buttons (client-side only)
+        let editMode = false;
+        document.getElementById('toggleEditBtn').addEventListener('click', function() {
+            const container = document.getElementById('ordersList');
+            editMode = !editMode;
+            this.textContent = editMode ? 'ออกจากโหมดแก้ไข' : 'เข้าสู่โหมดแก้ไข';
+            // toggle display of edit buttons
+            const btns = container.querySelectorAll('.edit-btn');
+            if (btns.length === 0) {
+                // re-render to ensure buttons exist
+                const select = document.getElementById('selectCustomer');
+                renderOrders(Array.isArray(currentOrders[select.value]) ? currentOrders[select.value] : []);
+            }
+            container.querySelectorAll('.edit-btn').forEach(b => { b.style.display = editMode ? 'inline-block' : 'none'; });
+            // show/hide status inputs and wire save handlers (on blur or Enter)
+            container.querySelectorAll('.status-input').forEach(s => {
+                s.style.display = editMode ? 'inline-block' : 'none';
+                if (editMode) {
+                    const idx = parseInt(s.dataset.idx, 10);
+                    const selectCustomer = document.getElementById('selectCustomer').value;
+                    const customerOrders = Array.isArray(currentOrders[selectCustomer]) ? currentOrders[selectCustomer] : [];
+                    const item = customerOrders[idx] || null;
+                    if (item && item.status) s.value = item.status;
+
+                    const saveStatus = async function(newStatus){
+                        const idx2 = parseInt(s.dataset.idx, 10);
+                        const cust = document.getElementById('selectCustomer').value;
+                        const customerOrders2 = Array.isArray(currentOrders[cust]) ? currentOrders[cust] : [];
+                        if (customerOrders2[idx2]){
+                            customerOrders2[idx2].status = newStatus || '';
+                            try {
+                                await updateOrder(cust, idx2, customerOrders2[idx2]);
+                                // update displayed text (safe guard index)
+                                const txts = container.querySelectorAll('.status-text');
+                                if (txts && txts[idx2]) txts[idx2].textContent = newStatus || '';
+                                document.getElementById('opsMsg').textContent = 'บันทึกสถานะเรียบร้อย';
+                                setTimeout(()=> document.getElementById('opsMsg').textContent = '', 2000);
+                            } catch (error) {
+                                console.error('Error updating status:', error);
+                                alert('เกิดข้อผิดพลาด: ' + error.message);
+                            }
+                        }
+                    };
+
+                    s.onblur = function(){ saveStatus(this.value); };
+                    s.onkeydown = function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); this.blur(); } };
+                }
+            });
+            // attach edit handlers when enabling
+            if (editMode) {
+                container.querySelectorAll('.edit-btn').forEach(btn => {
+                    btn.onclick = async function() {
+                        const idx = parseInt(this.getAttribute('data-idx'), 10);
+                        const select = document.getElementById('selectCustomer');
+                        const customer = select.value;
+                        const customerOrders = Array.isArray(currentOrders[customer]) ? currentOrders[customer] : [];
+                        const item = customerOrders[idx];
+                        if (!item) return;
+                        const newName = prompt('แก้ไขชื่อสินค้า:', item.name);
+                        if (newName === null) return;
+                        item.name = newName;
+                        try {
+                            await updateOrder(customer, idx, item);
+                            document.getElementById('opsMsg').textContent = 'บันทึกการแก้ไขแล้ว';
+                            setTimeout(() => document.getElementById('opsMsg').textContent = '', 2000);
+                        } catch (error) {
+                            console.error('Error updating item:', error);
+                            alert('เกิดข้อผิดพลาด: ' + error.message);
+                        }
+                    };
+                });
+            }
+        });
+
+        // initial load
+        if (useFirebase()) {
+            requireFirebaseAdmin();
+            startRealtimeSync();
+        } else {
+            getOrders().then(loadCustomers);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (unsubscribeOrders) {
+                unsubscribeOrders();
+            }
+        });
+    </script>
+</body>
+</html>
