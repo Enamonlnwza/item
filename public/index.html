@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ติดตามสินค้าให้เหมือนเจ้ากรรมนายเวร</title>
+    <link rel="stylesheet" href="main.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <!-- Firebase Config -->
+    <script src="firebase-config.js"></script>
+    <!-- Firebase Utils -->
+    <script src="firebase-utils.js"></script>
+</head>
+<body>
+    <div id="root">
+        <!-- รูปภาพตรงกลาง -->
+        <img 
+            src="images/minori-chibi-project-sekai.gif" 
+            alt="Minori Chibi" 
+            id="centerImage"
+        />
+        <!-- ช่องค้นหาชื่อเฟส -->
+        <form id="searchForm">
+            <label for="facebookName">พิมพ์ชื่อ FB: - X:(ใส่@แอดด้วย): </label>
+            <input type="text" id="facebookName" name="facebookName" placeholder="กรอกชื่อเฟสบุ๊ค">
+            <button type="submit">ค้นหา</button>
+        </form>
+            <!-- tracking input removed as requested -->
+        <div id="searchResult"></div>
+
+    <!-- recent customers quick links -->
+    <div id="recentCustomers" style="margin-top:18px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap"></div>
+    
+    <!-- history access -->
+    <div style="display:flex; justify-content:center; margin-top:12px;">
+        <button id="historyBtn" class="admin-btn small" style="background:linear-gradient(90deg,#10b981,#34d399);">ประวัติสั่งซื้อ</button>
+    </div>
+
+    <!-- modal to ask for account name -->
+    <div id="historyModal" style="display:none; position:fixed; inset:0; align-items:center; justify-content:center; background:rgba(0,0,0,0.45); z-index:10000">
+        <div style="background:#fff; padding:18px; border-radius:12px; width:320px; max-width:92%; box-shadow:0 12px 40px rgba(0,0,0,0.25)">
+            <h3 style="margin:0 0 8px 0">ดูประวัติการสั่งซื้อ</h3>
+            <div style="color:var(--muted); margin-bottom:8px">กรุณากรอกชื่อบัญชี/แอคที่ใช้สั่งซื้อด้วยครับ</div>
+            <input id="historyName" class="admin-input" placeholder="ชื่อบัญชี (ตัวอย่าง: ชื่อเฟส)" style="width:100%; margin-bottom:10px;" />
+            <div style="display:flex; gap:8px; justify-content:flex-end">
+                <button id="historyCancel" class="admin-btn small back-btn" type="button">ยกเลิก</button>
+                <button id="historySubmit" class="admin-btn small" type="button">ดูประวัติ</button>
+            </div>
+            <div id="historyErr" style="color:#ef4444; margin-top:8px; display:none"></div>
+        </div>
+    </div>
+    </div>
+    <!-- ปุ่มอิโมจิเม่นแคระที่มุมขวาบน -->
+    <button id="hedgehogBtn" aria-label="Admin access">🦔</button>
+    <script>
+            // tracking input removed — no carrier detection or redirect on this page
+
+        // Admin access hedgehog button
+        (function() {
+            const btn = document.getElementById('hedgehogBtn');
+            if(!btn) return;
+            btn.addEventListener('click', function() {
+                window.location.href = 'admin.html';
+            });
+        })();
+
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('facebookName').value.trim();
+            if(name) {
+                window.location.href = `order-list.html?name=${encodeURIComponent(name)}`;
+            }
+        });
+
+        // Populate recent customers (real-time from Firebase or localStorage)
+        (function(){
+            const recentEl = document.getElementById('recentCustomers');
+            let unsubscribeOrders = null;
+            
+            function updateRecentCustomers(orders) {
+                recentEl.innerHTML = ''; // clear existing
+                const names = Object.keys(orders).slice(0,12);
+                if(names.length === 0) {
+                    recentEl.style.display = 'none';
+                    return;
+                }
+                recentEl.style.display = 'flex';
+                names.forEach(n => {
+                    const a = document.createElement('a');
+                    a.className = 'contact-link';
+                    a.style.padding = '8px 10px';
+                    a.href = `order-list.html?name=${encodeURIComponent(n)}`;
+                    a.textContent = n;
+                    recentEl.appendChild(a);
+                });
+            }
+
+            if (useFirebase()) {
+                // Subscribe to real-time updates
+                unsubscribeOrders = subscribeOrders(updateRecentCustomers);
+            } else {
+                // Use localStorage
+                const orders = JSON.parse(localStorage.getItem('orders') || '{}');
+                updateRecentCustomers(orders);
+            }
+
+            // Cleanup on page unload
+            window.addEventListener('beforeunload', function() {
+                if (unsubscribeOrders) {
+                    unsubscribeOrders();
+                }
+            });
+        })();
+
+        // history modal logic
+        const historyBtn = document.getElementById('historyBtn');
+        const historyModal = document.getElementById('historyModal');
+        const historyCancel = document.getElementById('historyCancel');
+        const historySubmit = document.getElementById('historySubmit');
+        const historyName = document.getElementById('historyName');
+        const historyErr = document.getElementById('historyErr');
+
+        historyBtn.addEventListener('click', function(){ historyErr.style.display='none'; historyName.value=''; historyModal.style.display='flex'; historyName.focus(); });
+        historyCancel.addEventListener('click', function(){ historyModal.style.display='none'; });
+        historyModal.addEventListener('click', function(e){ if(e.target === historyModal) historyModal.style.display='none'; });
+
+        historySubmit.addEventListener('click', async function(){
+            const name = historyName.value.trim();
+            if(!name){ historyErr.textContent='กรุณากรอกชื่อบัญชี'; historyErr.style.display='block'; return; }
+            try {
+                const orders = await getOrders();
+                const delivered = await getDeliveredOrders();
+                const ordersList = Array.isArray(orders[name]) ? orders[name] : (orders[name] ? [] : []);
+                const deliveredList = Array.isArray(delivered[name]) ? delivered[name] : (delivered[name] ? [] : []);
+                if(ordersList.length > 0 || deliveredList.length > 0){
+                    // redirect to history page filtered
+                    window.location.href = `history.html?name=${encodeURIComponent(name)}`;
+                } else {
+                    historyErr.textContent = 'ไม่พบประวัติ'; historyErr.style.display='block';
+                }
+            } catch (error) {
+                console.error('Error checking history:', error);
+                historyErr.textContent = 'เกิดข้อผิดพลาด: ' + error.message; 
+                historyErr.style.display='block';
+            }
+        });
+        historyName.addEventListener('input', function(){ historyErr.style.display='none'; });
+    </script>
+</body>
+</html>

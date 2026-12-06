@@ -10,7 +10,7 @@
     <div id="root">
         <!-- รูปภาพตรงกลาง -->
         <img 
-            src="../../minori-chibi-project-sekai.gif" 
+            src="../minori-chibi-project-sekai.gif"
             alt="Minori Chibi" 
             id="centerImage"
         />
@@ -24,22 +24,13 @@
     </div>
     <!-- ปุ่มอิโมจิเม่นแคระที่มุมขวาบน -->
     <button id="hedgehogBtn" aria-label="Admin access">🦔</button>
-    <script src="src/App.js" type="module"></script>
     <script>
         // Admin access hedgehog button
         (function() {
-            const adminPassword = 'mizora2004';
             const btn = document.getElementById('hedgehogBtn');
             if(!btn) return;
             btn.addEventListener('click', function() {
-                const attempt = prompt('กรุณากรอกรหัสเพื่อเข้าหน้าผู้ดูแล:');
-                if(attempt === null) return; // user cancelled
-                if(attempt === adminPassword) {
-                    // redirect to admin page
-                    window.location.href = 'admin.html';
-                } else {
-                    alert('รหัสไม่ถูกต้อง');
-                }
+                window.location.href = 'admin.html';
             });
         })();
 
