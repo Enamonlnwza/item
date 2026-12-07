@@ -5,38 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Operations</title>
     <link rel="stylesheet" href="main.css">
+    <script src="public/language.js"></script>
 </head>
 <body>
+    <button id="languageToggle" type="button">English</button>
     <div class="order-bg">
         <div class="order-container admin-container">
-            <h2 class="admin-title">แผงจัดการ (ยกเลิก / แก้ไข)</h2>
+            <h2 class="admin-title" data-i18n="admin-ops-title">แผงจัดการ (ยกเลิก / แก้ไข)</h2>
 
-            <label for="selectCustomer">เลือกชื่อลูกค้าที่ต้องการจัดการ</label>
-            <input id="filterCustomer" class="admin-input" placeholder="กรองชื่อลูกค้า (พิมพ์เพื่อค้นหา)">
+            <label for="selectCustomer" data-i18n="choose-customer">เลือกชื่อลูกค้าที่ต้องการจัดการ</label>
+            <input id="filterCustomer" class="admin-input" placeholder="กรองชื่อลูกค้า (พิมพ์เพื่อค้นหา)" data-i18n-placeholder="filter-customer">
             <select id="selectCustomer" class="admin-input"></select>
 
             <div id="ordersList" style="margin-top:18px"></div>
 
             <div style="display:flex; gap:12px; margin-top:18px;">
-                <button id="cancelBtn" class="admin-btn" type="button">ยกเลิกรายการที่เลือก</button>
-                <button id="toggleEditBtn" class="admin-btn" type="button">เข้าสู่โหมดแก้ไข</button>
+                <button id="cancelBtn" class="admin-btn" type="button" data-i18n="cancel-selected">ยกเลิกรายการที่เลือก</button>
+                <button id="toggleEditBtn" class="admin-btn" type="button" data-i18n="edit-mode-enter">เข้าสู่โหมดแก้ไข</button>
             </div>
 
             <div id="opsMsg" class="admin-msg"></div>
 
-            <button type="button" class="admin-btn back-btn" onclick="window.location.href='admin.html'">กลับไปหน้าเพิ่มสินค้า</button>
-            <button type="button" class="admin-btn back-btn" onclick="window.location.href='index.html'">กลับไปหน้าแรก</button>
+            <button type="button" class="admin-btn back-btn" onclick="window.location.href='admin.html'" data-i18n="back-admin">กลับไปหน้าเพิ่มสินค้า</button>
+            <button type="button" class="admin-btn back-btn" onclick="window.location.href='index.html'" data-i18n="back-home">กลับไปหน้าแรก</button>
         </div>
     </div>
 
     <!-- Confirm modal -->
     <div id="confirmModal" class="modal-backdrop" style="display:none">
         <div class="modal">
-            <h3>ยืนยันการยกเลิก</h3>
-            <p id="confirmText">คุณต้องการยกเลิกรายการนี้หรือไม่? การกระทำนี้สามารถย้อนกลับได้ชั่วคราว</p>
+            <h3 data-i18n="confirm-cancel-title">ยืนยันการยกเลิก</h3>
+            <p id="confirmText" data-i18n="confirm-cancel-body">คุณต้องการยกเลิกรายการนี้หรือไม่? การกระทำนี้สามารถย้อนกลับได้ชั่วคราว</p>
             <div class="actions">
-                <button id="confirmCancel" class="admin-btn small" type="button">ยกเลิก</button>
-                <button id="confirmOk" class="admin-btn small" type="button">ยืนยัน</button>
+                <button id="confirmCancel" class="admin-btn small" type="button" data-i18n="cancel">ยกเลิก</button>
+                <button id="confirmOk" class="admin-btn small" type="button" data-i18n="confirm">ยืนยัน</button>
             </div>
         </div>
     </div>
@@ -44,7 +46,7 @@
     <!-- snackbar / undo -->
     <div id="snackbar" class="snackbar" style="display:none">
         <div id="snackText">ยกเลิกรายการเรียบร้อย</div>
-        <button id="undoBtn" class="action">ยกเลิกการลบ</button>
+        <button id="undoBtn" class="action" data-i18n="undo-cancel">ยกเลิกการลบ</button>
     </div>
 
     <script>
@@ -56,7 +58,7 @@
             const keys = Object.keys(orders);
             if (keys.length === 0) {
                 const opt = document.createElement('option');
-                opt.textContent = 'ไม่มีข้อมูลลูกค้า';
+                opt.textContent = t('no-customers');
                 opt.value = '';
                 select.appendChild(opt);
                 renderOrders([]);
@@ -75,25 +77,25 @@
             const container = document.getElementById('ordersList');
             container.innerHTML = '';
             if (!list || list.length === 0) {
-                container.textContent = 'ไม่มีรายการสำหรับลูกค้าคนนี้';
+                container.textContent = t('no-customer-orders');
                 return;
             }
             list.forEach((o, idx) => {
                 const el = document.createElement('div');
                 el.className = 'order-item';
-                const status = o.status || 'รอจัดส่ง';
+                const status = translateStatus(o.status || t('awaiting-shipment'));
                 el.innerHTML = `
                     <img src="${o.img || 'https://via.placeholder.com/100'}" alt="img">
                     <div class="order-detail">
                         <div class="order-title">${o.name}</div>
-                        <a class="order-link" href="${o.link}" target="_blank">ลิ้งค์สินค้า</a>
-                        <div style="margin-top:6px; color:var(--muted); font-size:0.95rem">สถานะ: <span class="status-text">${status}</span>
-                            <input class="status-input" data-idx="${idx}" type="text" placeholder="พิมพ์สถานะ" style="display:none; margin-left:8px; padding:4px 6px; border-radius:6px; border:1px solid #ddd;">
+                        <a class="order-link" href="${o.link}" target="_blank">${t('product-link')}</a>
+                        <div style="margin-top:6px; color:var(--muted); font-size:0.95rem">${t('status')} <span class="status-text">${status}</span>
+                            <input class="status-input" data-idx="${idx}" type="text" placeholder="${t('status-input-placeholder')}" style="display:none; margin-left:8px; padding:4px 6px; border-radius:6px; border:1px solid #ddd;">
                         </div>
                     </div>
                     <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
-                        <input type="radio" name="selectedOrder" value="${idx}" aria-label="เลือกรายการ">
-                        <button class="admin-btn small edit-btn" data-idx="${idx}" style="display:none;">แก้ไข</button>
+                        <input type="radio" name="selectedOrder" value="${idx}" aria-label="${t('select-order-label')}">
+                        <button class="admin-btn small edit-btn" data-idx="${idx}" style="display:none;">${t('edit')}</button>
                     </div>
                 `;
                 container.appendChild(el);
@@ -135,15 +137,17 @@
         document.getElementById('cancelBtn').addEventListener('click', function() {
             const select = document.getElementById('selectCustomer');
             const customer = select.value;
-            if (!customer) return alert('กรุณาเลือกชื่อลูกค้าก่อน');
+            if (!customer) return alert(t('select-customer-required'));
             const radios = document.getElementsByName('selectedOrder');
             let chosen = -1;
             for (const r of radios) if (r.checked) chosen = parseInt(r.value, 10);
-            if (chosen === -1) return alert('กรุณาเลือกหนึ่งรายการเพื่อยกเลิก');
+            if (chosen === -1) return alert(t('select-order-required'));
             let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-            if (!orders[customer] || !orders[customer][chosen]) return alert('ไม่พบรายการ');
+            if (!orders[customer] || !orders[customer][chosen]) return alert(t('order-not-found'));
             // show modal
-            confirmText.textContent = `ยืนยันยกเลิกรายการ "${orders[customer][chosen].name}" ของ ${customer} ?`;
+            confirmText.textContent = siteLanguage() === 'en'
+                ? `Confirm cancelling "${orders[customer][chosen].name}" for ${customer}?`
+                : `ยืนยันยกเลิกรายการ "${orders[customer][chosen].name}" ของ ${customer} ?`;
             confirmModal.style.display = 'flex';
             // store selection temporarily on the modal confirm button dataset
             document.getElementById('confirmOk').dataset.customer = customer;
@@ -160,7 +164,7 @@
             let orders = JSON.parse(localStorage.getItem('orders') || '{}');
             if (!orders[customer] || !orders[customer][chosen]) {
                 confirmModal.style.display = 'none';
-                return alert('รายการไม่พบ');
+                return alert(t('order-not-found'));
             }
             // take copy for undo
             lastDeleted = { customer, item: orders[customer][chosen], idx: chosen };
@@ -170,7 +174,7 @@
             confirmModal.style.display = 'none';
             loadCustomers();
             // show snackbar with undo
-            snackText.textContent = 'ยกเลิกรายการเรียบร้อย';
+            snackText.textContent = t('order-cancelled');
             snackbar.style.display = 'flex';
             // auto hide after 8s and clear lastDeleted
             clearTimeout(window._snackTimeout);
@@ -188,7 +192,7 @@
             snackbar.style.display = 'none';
             lastDeleted = null;
             loadCustomers();
-            document.getElementById('opsMsg').textContent = 'คืนค่ารายการเรียบร้อย';
+            document.getElementById('opsMsg').textContent = t('order-restored');
             setTimeout(()=> document.getElementById('opsMsg').textContent = '', 2000);
         });
 
@@ -197,7 +201,7 @@
         document.getElementById('toggleEditBtn').addEventListener('click', function() {
             const container = document.getElementById('ordersList');
             editMode = !editMode;
-            this.textContent = editMode ? 'ออกจากโหมดแก้ไข' : 'เข้าสู่โหมดแก้ไข';
+            this.textContent = editMode ? t('edit-mode-exit') : t('edit-mode-enter');
             // toggle display of edit buttons
             const btns = container.querySelectorAll('.edit-btn');
             if (btns.length === 0) {
@@ -227,7 +231,7 @@
                             // update displayed text (safe guard index)
                             const txts = container.querySelectorAll('.status-text');
                             if (txts && txts[idx2]) txts[idx2].textContent = newStatus || '';
-                            document.getElementById('opsMsg').textContent = 'บันทึกสถานะเรียบร้อย';
+                            document.getElementById('opsMsg').textContent = t('status-saved');
                             setTimeout(()=> document.getElementById('opsMsg').textContent = '', 2000);
                         }
                     };
@@ -245,13 +249,13 @@
                         const customer = select.value;
                         let orders = JSON.parse(localStorage.getItem('orders') || '{}');
                         const item = orders[customer][idx];
-                        const newName = prompt('แก้ไขชื่อสินค้า:', item.name);
+                        const newName = prompt(t('edit-item-prompt'), item.name);
                         if (newName === null) return;
                         item.name = newName;
                         orders[customer][idx] = item;
                         localStorage.setItem('orders', JSON.stringify(orders));
                         renderOrders(orders[customer] || []);
-                        document.getElementById('opsMsg').textContent = 'บันทึกการแก้ไขแล้ว';
+                        document.getElementById('opsMsg').textContent = t('edit-saved');
                         setTimeout(() => document.getElementById('opsMsg').textContent = '', 2000);
                     });
                 });

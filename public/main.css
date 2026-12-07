@@ -16,6 +16,22 @@ body, html {
    -webkit-font-smoothing:antialiased;
 }
 
+#languageToggle {
+   position: fixed;
+   top: 16px;
+   right: 16px;
+   z-index: 10001;
+   padding: 9px 14px;
+   border: 1px solid rgba(99,102,241,0.2);
+   border-radius: 10px;
+   background: #fff;
+   color: #4f46e5;
+   font: inherit;
+   font-weight: 600;
+   cursor: pointer;
+   box-shadow: 0 4px 16px rgba(2,6,23,0.08);
+}
+
 #root {
    min-height: 100vh;
    display: flex;
