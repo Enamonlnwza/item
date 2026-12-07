@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>รายการสินค้าที่สั่ง</title>
+    <title data-i18n="page-title-orders">รายการสินค้าที่สั่ง</title>
     <link rel="stylesheet" href="main.css">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -13,6 +13,7 @@
     <script src="firebase-config.js"></script>
     <!-- Firebase Utils -->
     <script src="firebase-utils.js"></script>
+    <script src="language.js"></script>
     <style>
         .back-btn {
             margin-top: 18px;
@@ -28,11 +29,12 @@
     </style>
 </head>
 <body>
+    <button id="languageToggle" type="button">English</button>
     <div class="order-bg">
         <div id="orderRoot" class="order-container">
             <h2>
                 <span class="order-icon">🛒</span>
-                รายการสินค้าที่สั่งโดย <span id="customerName"></span>
+                <span data-i18n="orders-heading">รายการสินค้าที่สั่งโดย</span> <span id="customerName"></span>
             </h2>
             <div class="order-list" id="orderList">
                 <!-- สินค้าจะถูกแสดงที่นี่ -->
@@ -41,7 +43,7 @@
             <div id="imgModal" style="display:none; position:fixed; inset:0; align-items:center; justify-content:center; background:rgba(0,0,0,0.6); z-index:10000">
                 <img id="modalImg" src="" alt="preview" style="max-width:90%; max-height:80%; border-radius:10px; box-shadow:0 12px 40px rgba(0,0,0,0.5)">
             </div>
-            <button type="button" class="admin-btn back-btn" onclick="window.location.href='index.html'">กลับหน้าหลัก</button>
+            <button type="button" class="admin-btn back-btn" onclick="window.location.href='index.html'" data-i18n="back-home">กลับหน้าหลัก</button>
         </div>
     </div>
     <script>
@@ -56,7 +58,7 @@
         function renderList(list){
             const container = document.getElementById('orderList');
             if(!list || list.length === 0){
-                container.innerHTML = '<div style="text-align:center;color:#e11d48;font-size:1.3rem;font-weight:600;">หว่ายยยยม่ายมี</div>';
+                container.innerHTML = `<div style="text-align:center;color:#e11d48;font-size:1.3rem;font-weight:600;">${t('no-items')}</div>`;
                 return;
             }
             let html = '';
@@ -64,17 +66,17 @@
                 const safeLink = escapeHtml(sanitizeWebUrl(item.link) || '#');
                 const safeImage = escapeHtml(sanitizeImageUrl(item.img) || 'https://via.placeholder.com/100');
                 const safeName = escapeHtml(item.name);
-                const status = escapeHtml(item.status || 'รอจัดส่ง');
+                const status = escapeHtml(translateStatus(item.status || t('awaiting-shipment')));
                 html += `
                 <div class="order-item" data-idx="${idx}">
                     <img src="${safeImage}" alt="${safeName}" class="clickable-img" data-src="${safeImage}">
                     <div class="order-detail">
                         <div class="order-title">${safeName}</div>
                         <div style="display:flex; gap:8px; align-items:center; margin-top:6px">
-                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="order-link">ลิ้งค์สินค้า</a>
-                            <button class="admin-btn small copy-link" data-link="${safeLink}" type="button">คัดลอกลิงก์</button>
-                            <div style="margin-left:8px; color:var(--muted); font-size:0.95rem">สถานะ: <strong class="status-text">${status}</strong></div>
-                            <button class="admin-btn small mark-received" data-idx="${idx}" type="button">ได้รับของแล้ว</button>
+                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="order-link">${t('product-link')}</a>
+                            <button class="admin-btn small copy-link" data-link="${safeLink}" type="button">${t('copy-link')}</button>
+                            <div style="margin-left:8px; color:var(--muted); font-size:0.95rem">${t('status')} <strong class="status-text">${status}</strong></div>
+                            <button class="admin-btn small mark-received" data-idx="${idx}" type="button">${t('received')}</button>
                         </div>
                     </div>
                 </div>`;
@@ -85,8 +87,8 @@
             document.querySelectorAll('.copy-link').forEach(btn => {
                 btn.addEventListener('click', async function(){
                     const link = this.dataset.link || '';
-                    try{ await navigator.clipboard.writeText(link); alert('คัดลอกลิงก์เรียบร้อย'); }
-                    catch(e){ prompt('คัดลอกลิงก์:', link); }
+                    try{ await navigator.clipboard.writeText(link); alert(t('copy-success')); }
+                    catch(e){ prompt(t('copy-link') + ':', link); }
                 });
             });
             const imgModal = document.getElementById('imgModal');
@@ -103,15 +105,15 @@
             document.querySelectorAll('.mark-received').forEach(btn => {
                 btn.addEventListener('click', async function(){
                     const idx = parseInt(this.dataset.idx, 10);
-                    if(!confirm('ยืนยันว่ารับของแล้วสำหรับรายการนี้?')) return;
+                    if(!confirm(t('received-confirm'))) return;
                     
                     requireFirebaseAdmin(async function() {
                         try {
                             await moveOrderToDelivered(customer, idx);
-                            alert('ยืนยันการรับของแล้ว รายการจะถูกย้ายไปยังประวัติการสั่งซื้อ');
+                            alert(t('received-success'));
                         } catch (error) {
                             console.error('Error marking as received:', error);
-                            alert('เกิดข้อผิดพลาด: ' + error.message);
+                            alert(t('error-prefix') + error.message);
                         }
                     });
                 });

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ติดตามสินค้าให้เหมือนเจ้ากรรมนายเวร</title>
+    <title data-i18n="page-title-home">ติดตามสินค้าให้เหมือนเจ้ากรรมนายเวร</title>
     <link rel="stylesheet" href="main.css">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -12,8 +12,10 @@
     <script src="firebase-config.js"></script>
     <!-- Firebase Utils -->
     <script src="firebase-utils.js"></script>
+    <script src="language.js"></script>
 </head>
 <body>
+    <button id="languageToggle" type="button">English</button>
     <div id="root">
         <!-- รูปภาพตรงกลาง -->
         <img 
@@ -23,9 +25,9 @@
         />
         <!-- ช่องค้นหาชื่อเฟส -->
         <form id="searchForm">
-            <label for="facebookName">พิมพ์ชื่อ FB: - X:(ใส่@แอดด้วย): </label>
-            <input type="text" id="facebookName" name="facebookName" placeholder="กรอกชื่อเฟสบุ๊ค">
-            <button type="submit">ค้นหา</button>
+            <label for="facebookName" data-i18n="search-label">พิมพ์ชื่อ FB: - X:(ใส่@แอดด้วย): </label>
+            <input type="text" id="facebookName" name="facebookName" placeholder="กรอกชื่อเฟสบุ๊ค" data-i18n-placeholder="search-placeholder">
+            <button type="submit" data-i18n="search-button">ค้นหา</button>
         </form>
             <!-- tracking input removed as requested -->
         <div id="searchResult"></div>
@@ -35,25 +37,25 @@
     
     <!-- history access -->
     <div style="display:flex; justify-content:center; margin-top:12px;">
-        <button id="historyBtn" class="admin-btn small" style="background:linear-gradient(90deg,#10b981,#34d399);">ประวัติสั่งซื้อ</button>
+        <button id="historyBtn" class="admin-btn small" style="background:linear-gradient(90deg,#10b981,#34d399);" data-i18n="purchase-history">ประวัติสั่งซื้อ</button>
     </div>
 
     <!-- modal to ask for account name -->
     <div id="historyModal" style="display:none; position:fixed; inset:0; align-items:center; justify-content:center; background:rgba(0,0,0,0.45); z-index:10000">
         <div style="background:#fff; padding:18px; border-radius:12px; width:320px; max-width:92%; box-shadow:0 12px 40px rgba(0,0,0,0.25)">
-            <h3 style="margin:0 0 8px 0">ดูประวัติการสั่งซื้อ</h3>
-            <div style="color:var(--muted); margin-bottom:8px">กรุณากรอกชื่อบัญชี/แอคที่ใช้สั่งซื้อด้วยครับ</div>
-            <input id="historyName" class="admin-input" placeholder="ชื่อบัญชี (ตัวอย่าง: ชื่อเฟส)" style="width:100%; margin-bottom:10px;" />
+            <h3 style="margin:0 0 8px 0" data-i18n="history-title">ดูประวัติการสั่งซื้อ</h3>
+            <div style="color:var(--muted); margin-bottom:8px" data-i18n="history-instructions">กรุณากรอกชื่อบัญชี/แอคที่ใช้สั่งซื้อด้วยครับ</div>
+            <input id="historyName" class="admin-input" placeholder="ชื่อบัญชี (ตัวอย่าง: ชื่อเฟส)" data-i18n-placeholder="account-placeholder" style="width:100%; margin-bottom:10px;" />
             <div style="display:flex; gap:8px; justify-content:flex-end">
-                <button id="historyCancel" class="admin-btn small back-btn" type="button">ยกเลิก</button>
-                <button id="historySubmit" class="admin-btn small" type="button">ดูประวัติ</button>
+                <button id="historyCancel" class="admin-btn small back-btn" type="button" data-i18n="cancel">ยกเลิก</button>
+                <button id="historySubmit" class="admin-btn small" type="button" data-i18n="view-history">ดูประวัติ</button>
             </div>
             <div id="historyErr" style="color:#ef4444; margin-top:8px; display:none"></div>
         </div>
     </div>
     </div>
     <!-- ปุ่มอิโมจิเม่นแคระที่มุมขวาบน -->
-    <button id="hedgehogBtn" aria-label="Admin access">🦔</button>
+    <button id="hedgehogBtn" aria-label="Admin access" data-i18n-title="admin-access">🦔</button>
     <script>
             // tracking input removed — no carrier detection or redirect on this page
 
@@ -122,7 +124,7 @@
 
         historySubmit.addEventListener('click', async function(){
             const name = historyName.value.trim();
-            if(!name){ historyErr.textContent='กรุณากรอกชื่อบัญชี'; historyErr.style.display='block'; return; }
+            if(!name){ historyErr.textContent=t('subscribe-history-required'); historyErr.style.display='block'; return; }
             try {
                 const orders = await getOrders();
                 const delivered = await getDeliveredOrders();
@@ -132,11 +134,11 @@
                     // redirect to history page filtered
                     window.location.href = `history.html?name=${encodeURIComponent(name)}`;
                 } else {
-                    historyErr.textContent = 'ไม่พบประวัติ'; historyErr.style.display='block';
+                    historyErr.textContent = t('history-not-found'); historyErr.style.display='block';
                 }
             } catch (error) {
                 console.error('Error checking history:', error);
-                historyErr.textContent = 'เกิดข้อผิดพลาด: ' + error.message; 
+                historyErr.textContent = t('error-prefix') + error.message;
                 historyErr.style.display='block';
             }
         });

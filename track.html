@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ติดตามพัสดุ</title>
+    <title data-i18n="page-title-tracking">ติดตามพัสดุ</title>
     <link rel="stylesheet" href="main.css">
+    <script src="language.js"></script>
     <style>
         .details { display:flex; gap:12px; align-items:center; margin-bottom:12px }
         .details .box { background:linear-gradient(180deg,#fff,#fbfdff); padding:12px; border-radius:10px; box-shadow:0 8px 24px rgba(2,6,23,0.04); }
@@ -15,64 +16,65 @@
     </style>
 </head>
 <body>
+    <button id="languageToggle" type="button">English</button>
     <div class="order-bg">
         <div class="order-container admin-container">
-            <h2 class="admin-title">สถานะพัสดุ</h2>
+            <h2 class="admin-title" data-i18n="tracking-heading">สถานะพัสดุ</h2>
 
             <div id="notFoundMsg" style="display:none; text-align:center; color:#ef4444; font-weight:700; margin-bottom:12px"></div>
 
             <div id="mainContent">
                 <div class="details">
                     <div class="box" style="flex:1">
-                        <div style="font-weight:700">หมายเลขติดตาม</div>
+                        <div style="font-weight:700" data-i18n="tracking-number">หมายเลขติดตาม</div>
                         <div id="tn" style="font-size:1.05rem; color:#374151"></div>
                     </div>
                     <div class="box" style="width:160px; text-align:center">
-                        <div style="font-weight:700">ผู้ให้บริการ</div>
+                        <div style="font-weight:700" data-i18n="carrier">ผู้ให้บริการ</div>
                         <div id="carrier" style="color:#374151">-</div>
                     </div>
                 </div>
 
                 <div style="margin-top:6px; display:flex; gap:10px; align-items:center;">
                     <div style="flex:1">
-                        <div style="font-weight:700">สถานะปัจจุบัน</div>
+                        <div style="font-weight:700" data-i18n="current-status">สถานะปัจจุบัน</div>
                         <div id="currentStatus" style="font-size:1.05rem; color:#111827; font-weight:700; margin-top:6px">-</div>
                     </div>
                     <div style="width:220px; text-align:right">
                         <div class="share-row">
-                            <button id="copyLink" class="admin-btn small">คัดลอกลิงก์แชร์</button>
-                            <button id="shareFb" class="admin-btn small" type="button">แชร์ FB</button>
+                            <button id="copyLink" class="admin-btn small" data-i18n="copy-share-link">คัดลอกลิงก์แชร์</button>
+                            <button id="shareFb" class="admin-btn small" type="button" data-i18n="share-facebook">แชร์ FB</button>
                             <button id="shareX" class="admin-btn small" type="button">แชร์ X</button>
                         </div>
                     </div>
                 </div>
 
                 <div style="margin-top:16px">
-                    <div style="font-weight:700; margin-bottom:8px">Timeline</div>
+                    <div style="font-weight:700; margin-bottom:8px" data-i18n="timeline">Timeline</div>
                     <div id="timeline" class="timeline"></div>
                 </div>
 
                 <div style="margin-top:14px">
-                    <div style="font-weight:700">รายละเอียดพัสดุ</div>
+                    <div style="font-weight:700" data-i18n="package-details">รายละเอียดพัสดุ</div>
                     <div id="detailsBox" style="margin-top:8px"></div>
                 </div>
 
                 <div style="margin-top:14px">
-                    <div style="font-weight:700">การแจ้งเตือน</div>
+                    <div style="font-weight:700" data-i18n="notifications">การแจ้งเตือน</div>
                     <div style="display:flex; gap:8px; margin-top:8px; align-items:center">
-                        <input id="notifyEmail" placeholder="อีเมลสำหรับแจ้งเตือน" class="admin-input" style="flex:1; height:40px" />
-                        <button id="subEmail" class="admin-btn small">สมัคร</button>
+                        <input id="notifyEmail" placeholder="อีเมลสำหรับแจ้งเตือน" data-i18n-placeholder="email-placeholder" class="admin-input" style="flex:1; height:40px" />
+                        <button id="subEmail" class="admin-btn small" data-i18n="subscribe">สมัคร</button>
                     </div>
                     <div id="subMsg" class="admin-msg" style="margin-top:8px"></div>
                 </div>
 
                 <div style="margin-top:18px">
-                    <div style="font-weight:700">ประวัติการค้นหา (เครื่องนี้)</div>
+                    <div style="font-weight:700" data-i18n="search-history-local">ประวัติการค้นหา (เครื่องนี้)</div>
                     <div id="historyList" style="margin-top:8px"></div>
                 </div>
 
                 <div style="margin-top:18px; display:flex; gap:8px; justify-content:flex-end">
-                    <button class="admin-btn back-btn" onclick="window.location.href='index.html'">กลับ</button>
+                    <button class="admin-btn back-btn" onclick="window.location.href='index.html'" data-i18n="back">กลับ</button>
                 </div>
             </div>
         </div>
@@ -90,14 +92,14 @@
 
         if(!tn) {
             notFound.style.display = 'block';
-            notFound.textContent = 'ไม่พบหมายเลขติดตาม กรุณากลับไปยังหน้าหลักแล้วกรอกหมายเลข';
+            notFound.textContent = t('no-tracking-number');
             mainContent.style.display = 'none';
         } else {
             elTN.textContent = tn;
-            elCarrier.textContent = carrier || 'ไม่ระบุ';
+            elCarrier.textContent = carrier || t('unspecified');
             // For MVP, generate mock timeline and details
             const now = Date.now();
-            const steps = ['รับเข้า', 'เคลื่อนย้าย', 'อยู่คลัง', 'กำลังจัดส่ง', 'ส่งมอบ'];
+            const steps = [t('inbound'), t('in-transit'), t('at-warehouse'), t('out-for-delivery'), t('delivered')];
             // pick a random progress based on tn hash for deterministic mock
             function hash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h<<5)-h + s.charCodeAt(i); h|=0;} return Math.abs(h); }
             const h = hash(tn);
@@ -105,7 +107,7 @@
             const timeline = document.getElementById('timeline');
             timeline.innerHTML = '';
             for(let i=0;i<=progress;i++){
-                const when = new Date(now - (progress - i)*1000*60*60*24).toLocaleString();
+                const when = new Date(now - (progress - i)*1000*60*60*24).toLocaleString(siteLanguage() === 'en' ? 'en-US' : 'th-TH');
                 const ev = document.createElement('div'); ev.className='event';
                 ev.innerHTML = `<div class="dot"></div><div><div style="font-weight:700">${steps[i]}</div><div style="color:var(--muted);">${when}</div></div>`;
                 timeline.appendChild(ev);
@@ -116,23 +118,23 @@
             const details = document.getElementById('detailsBox');
             details.innerHTML = `
                 <div style="display:flex; gap:10px; flex-wrap:wrap">
-                    <div style="min-width:160px">สถานะ: <strong>${steps[progress]}</strong></div>
-                    <div style="min-width:160px">วันที่คาดถึง: <strong>${new Date(now + (3-progress)*24*60*60*1000).toLocaleDateString()}</strong></div>
+                    <div style="min-width:160px">${t('status')} <strong>${steps[progress]}</strong></div>
+                    <div style="min-width:160px">${t('delivery-estimate')} <strong>${new Date(now + (3-progress)*24*60*60*1000).toLocaleDateString(siteLanguage() === 'en' ? 'en-US' : 'th-TH')}</strong></div>
                 </div>
-                <div style="margin-top:8px; color:var(--muted)">ที่อยู่ต้นทาง / ปลายทาง: (ซ่อนบางส่วนสำหรับสาธารณะ)</div>
+                <div style="margin-top:8px; color:var(--muted)">${t('address-hidden')}</div>
             `;
 
             // share link
             const shareUrl = location.origin + location.pathname + '?tn=' + encodeURIComponent(tn) + (carrier? '&carrier='+encodeURIComponent(carrier): '');
             document.getElementById('copyLink').addEventListener('click', async function(){
-                try{ await navigator.clipboard.writeText(shareUrl); alert('คัดลอกลิงก์แชร์เรียบร้อย'); }catch(e){ prompt('คัดลอกลิงก์นี้', shareUrl); }
+                try{ await navigator.clipboard.writeText(shareUrl); alert(t('copy-share-success')); }catch(e){ prompt(t('copy-share-link'), shareUrl); }
             });
             document.getElementById('shareFb').addEventListener('click', function(){
                 const u = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
                 window.open(u, '_blank', 'noopener');
             });
             document.getElementById('shareX').addEventListener('click', function(){
-                const u = 'https://x.com/intent/tweet?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent('เช็กสถานะพัสดุ');
+                const u = 'https://x.com/intent/tweet?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(t('share-status'));
                 window.open(u, '_blank', 'noopener');
             });
 
@@ -140,7 +142,7 @@
             const hist = JSON.parse(localStorage.getItem('trackingHistory') || '[]');
             const histEl = document.getElementById('historyList');
             if(!Array.isArray(hist) || hist.length===0) {
-                histEl.textContent = 'ยังไม่มีการค้นหา';
+                histEl.textContent = t('no-searches');
             } else {
                 hist.forEach(item => {
                     const trackingNumber = String(item.tn || '');
@@ -156,7 +158,7 @@
                     details.append(number, carrierLabel);
                     const link = document.createElement('a');
                     link.href = `track.html?tn=${encodeURIComponent(trackingNumber)}&carrier=${encodeURIComponent(carrierName === '-' ? '' : carrierName)}`;
-                    link.textContent = 'ดู';
+                    link.textContent = t('view');
                     row.append(details, link);
                     histEl.appendChild(row);
                 });
@@ -165,12 +167,12 @@
             // subscribe email (store locally)
             document.getElementById('subEmail').addEventListener('click', function(){
                 const email = document.getElementById('notifyEmail').value.trim();
-                if(!email) { document.getElementById('subMsg').textContent = 'กรุณากรอกอีเมล'; return; }
+                if(!email) { document.getElementById('subMsg').textContent = t('email-required'); return; }
                 const subs = JSON.parse(localStorage.getItem('trackingSubs') || '{}');
                 if(!subs[tn]) subs[tn]=[];
                 subs[tn].push({ type:'email', value:email, time:Date.now() });
                 localStorage.setItem('trackingSubs', JSON.stringify(subs));
-                document.getElementById('subMsg').textContent = 'สมัครรับแจ้งเตือนเรียบร้อย (ตัวอย่าง local)';
+                document.getElementById('subMsg').textContent = t('subscribed');
                 setTimeout(()=> document.getElementById('subMsg').textContent='', 3000);
                 document.getElementById('notifyEmail').value='';
             });
