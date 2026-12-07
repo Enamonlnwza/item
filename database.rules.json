@@ -5,13 +5,13 @@
     "orders": {
       ".read": true,
       "$customer": {
-        ".write": "auth != null && auth.token.email_verified == true && root.child('adminUids').child(auth.uid).val() == true"
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'tuna3005u@gmail.com' || root.child('adminUids').child(auth.uid).val() == true)"
       }
     },
     "deliveredOrders": {
       ".read": true,
       "$customer": {
-        ".write": "auth != null && auth.token.email_verified == true && root.child('adminUids').child(auth.uid).val() == true"
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'tuna3005u@gmail.com' || root.child('adminUids').child(auth.uid).val() == true)"
       }
     },
     "adminUids": {

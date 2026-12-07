@@ -74,7 +74,7 @@
             }
         });
 
-        // Populate recent customers (real-time from Firebase or localStorage)
+        // Populate recent customers from Firebase in real time
         (function(){
             const recentEl = document.getElementById('recentCustomers');
             let unsubscribeOrders = null;
@@ -97,14 +97,8 @@
                 });
             }
 
-            if (useFirebase()) {
-                // Subscribe to real-time updates
-                unsubscribeOrders = subscribeOrders(updateRecentCustomers);
-            } else {
-                // Use localStorage
-                const orders = JSON.parse(localStorage.getItem('orders') || '{}');
-                updateRecentCustomers(orders);
-            }
+            useFirebase();
+            unsubscribeOrders = subscribeOrders(updateRecentCustomers);
 
             // Cleanup on page unload
             window.addEventListener('beforeunload', function() {

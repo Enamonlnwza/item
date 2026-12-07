@@ -50,7 +50,7 @@
         </div>
     </div>
     <script>
-        // บันทึกข้อมูลสินค้า (ใช้ Firebase หรือ localStorage)
+        // บันทึกข้อมูลสินค้าลง Firebase
         document.getElementById('productForm').onsubmit = async function(e) {
             e.preventDefault();
             const customer = document.getElementById('customerName').value.trim();
@@ -102,9 +102,8 @@
             r.readAsDataURL(f);
         });
 
-        if (useFirebase()) {
-            requireFirebaseAdmin();
-        }
+        useFirebase();
+        requireFirebaseAdmin();
     </script>
 </body>
 </html>

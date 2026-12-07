@@ -112,31 +112,24 @@
             }
         }
 
-        // Load history (real-time or one-time)
+        // Load history with real-time subscriptions
         async function loadHistory() {
             if(!name) {
                 renderHistory({}, {});
                 return;
             }
 
-            if (useFirebase()) {
-                // Subscribe to real-time updates
-                unsubscribeOrders = subscribeOrders((orders) => {
-                    getDeliveredOrders().then(delivered => {
-                        renderHistory(orders, delivered);
-                    });
+            useFirebase();
+            unsubscribeOrders = subscribeOrders((orders) => {
+                getDeliveredOrders().then(delivered => {
+                    renderHistory(orders, delivered);
                 });
-                unsubscribeDelivered = subscribeDeliveredOrders((delivered) => {
-                    getOrders().then(orders => {
-                        renderHistory(orders, delivered);
-                    });
+            });
+            unsubscribeDelivered = subscribeDeliveredOrders((delivered) => {
+                getOrders().then(orders => {
+                    renderHistory(orders, delivered);
                 });
-            } else {
-                // Use localStorage
-                const orders = await getOrders();
-                const delivered = await getDeliveredOrders();
-                renderHistory(orders, delivered);
-            }
+            });
         }
 
         // Initial load

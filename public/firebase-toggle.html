@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ตั้งค่า Firebase Mode</title>
+    <title>สถานะ Firebase Real-time</title>
     <link rel="stylesheet" href="main.css">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -35,7 +35,7 @@
 <body>
     <div class="order-bg">
         <div class="order-container admin-container">
-            <h2 class="admin-title">⚙️ ตั้งค่า Firebase Mode</h2>
+            <h2 class="admin-title">⚙️ สถานะ Firebase Real-time</h2>
             
             <div class="status-box">
                 <h3>สถานะการเชื่อมต่อ</h3>
@@ -48,16 +48,8 @@
             <div class="status-box">
                 <h3>โหมดการทำงาน</h3>
                 <p style="color: var(--muted); margin-bottom: 12px;">
-                    เลือกโหมดการเก็บข้อมูล:
+                    ระบบใช้ Firebase Realtime Database เพื่อ sync ข้อมูลแบบเรียลไทม์
                 </p>
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <button id="enableFirebase" class="admin-btn" type="button">
-                        🔥 เปิดใช้ Firebase (Real-time)
-                    </button>
-                    <button id="disableFirebase" class="admin-btn back-btn" type="button">
-                        💾 ใช้ localStorage (Offline)
-                    </button>
-                </div>
                 <div id="modeInfo" style="margin-top: 12px; padding: 12px; background: #f3f4f6; border-radius: 8px; display: none;"></div>
             </div>
 
@@ -80,33 +72,24 @@
             const firebaseDetails = document.getElementById('firebaseDetails');
             
             const status = getFirebaseStatus();
-            const isEnabled = status.enabled;
             const isReady = status.ready;
 
             // Update status indicator
-            if (isEnabled && isReady) {
+            if (isReady) {
                 statusInfo.innerHTML = '<span class="status-indicator status-online"></span><span style="color: #10b981;">✅ Firebase เชื่อมต่อสำเร็จ (Real-time Mode)</span>';
-            } else if (isEnabled && !isReady) {
-                statusInfo.innerHTML = '<span class="status-indicator status-offline"></span><span style="color: #ef4444;">❌ Firebase ไม่พร้อมใช้งาน - ตรวจสอบ config</span>';
             } else {
-                statusInfo.innerHTML = '<span class="status-indicator status-offline"></span><span style="color: #94a3b8;">💾 ใช้ localStorage (Offline Mode)</span>';
+                statusInfo.innerHTML = '<span class="status-indicator status-offline"></span><span style="color: #ef4444;">❌ Firebase ไม่พร้อมใช้งาน - ตรวจสอบ config และการเชื่อมต่อ</span>';
             }
 
-            // Update mode info
-            if (isEnabled) {
-                modeInfo.style.display = 'block';
-                modeInfo.innerHTML = '<strong>🔥 Real-time Mode เปิดอยู่</strong><br>ข้อมูลจะ sync แบบ real-time กับทุกคน';
-                modeInfo.style.background = '#ecfdf5';
-                modeInfo.style.color = '#065f46';
-            } else {
-                modeInfo.style.display = 'block';
-                modeInfo.innerHTML = '<strong>💾 Offline Mode</strong><br>ข้อมูลเก็บในเบราว์เซอร์เท่านั้น (ไม่ sync)';
-                modeInfo.style.background = '#f3f4f6';
-                modeInfo.style.color = '#374151';
-            }
+            modeInfo.style.display = 'block';
+            modeInfo.innerHTML = isReady
+                ? '<strong>🔥 Firebase Real-time Mode</strong><br>ข้อมูล sync แบบเรียลไทม์ ไม่มีโหมด localStorage'
+                : '<strong>ต้องเชื่อมต่อ Firebase</strong><br>ระบบจะไม่สลับไปใช้ localStorage เมื่อ Firebase ไม่พร้อม';
+            modeInfo.style.background = isReady ? '#ecfdf5' : '#fef2f2';
+            modeInfo.style.color = isReady ? '#065f46' : '#991b1b';
 
             // Show Firebase details if enabled
-            if (isEnabled && isReady) {
+            if (isReady) {
                 firebaseInfo.style.display = 'block';
                 if (typeof firebaseConfig !== 'undefined') {
                     firebaseDetails.innerHTML = `
@@ -118,26 +101,6 @@
                 firebaseInfo.style.display = 'none';
             }
         }
-
-        // Enable Firebase
-        document.getElementById('enableFirebase').addEventListener('click', function() {
-            if (isFirebaseReady()) {
-                toggleFirebaseMode(true);
-                updateStatus();
-                alert('✅ เปิดใช้ Firebase Real-time Mode แล้ว!\nข้อมูลจะ sync แบบ real-time กับทุกคน');
-            } else {
-                alert('❌ Firebase ยังไม่ได้ตั้งค่า!\nกรุณา:\n1. เปิดไฟล์ firebase-config.js\n2. ใส่ Firebase config ที่ได้จาก Firebase Console\n3. ดูคำแนะนำใน README-firebase.md');
-            }
-        });
-
-        // Disable Firebase
-        document.getElementById('disableFirebase').addEventListener('click', function() {
-            if (confirm('ต้องการปิด Firebase Mode และใช้ localStorage แทนหรือไม่?\nข้อมูลจะไม่ sync แบบ real-time อีกต่อไป')) {
-                toggleFirebaseMode(false);
-                updateStatus();
-                alert('💾 ปิด Firebase Mode แล้ว\nใช้ localStorage (Offline Mode)');
-            }
-        });
 
         // Initial status update
         updateStatus();

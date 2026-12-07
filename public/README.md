@@ -1,11 +1,10 @@
 # Item Tracker Web Application
 
-ระบบติดตามสินค้าที่รองรับการทำงานแบบ **Real-time**! เมื่อเปิดใช้งาน Firebase Mode ทุกคนจะเห็นข้อมูลที่อัพเดทแบบทันทีโดยไม่ต้อง refresh หน้า
+ระบบติดตามสินค้าทำงานด้วย Firebase **Real-time** เท่านั้น ทุกคนจะเห็นข้อมูลที่อัพเดทแบบทันทีโดยไม่ต้อง refresh หน้า
 
 ## ✨ คุณสมบัติ
 
-- 🔥 **Real-time Sync** - ข้อมูลอัพเดทแบบทันที (ต้องตั้งค่า Firebase)
-- 💾 **Offline Mode** - ใช้งานได้ทันทีด้วย localStorage
+- 🔥 **Real-time Sync** - ข้อมูลอัพเดทแบบทันทีผ่าน Firebase
 - 📱 **Responsive Design** - ใช้งานได้ทั้งบนมือถือและคอมพิวเตอร์
 - 👨‍💼 **Admin Panel** - จัดการสินค้าและสถานะได้ง่าย
 - 📊 **Order History** - ดูประวัติการสั่งซื้อและรายการที่ได้รับแล้ว
@@ -14,13 +13,11 @@
 
 ## 🚀 เริ่มต้นใช้งาน Real-time Mode
 
-หากต้องการใช้ Real-time Mode (เห็นข้อมูลแบบทันที):
+ก่อนใช้งานต้องตั้งค่า Firebase และเผยแพร่ Database Rules:
 
 1. **อ่านคู่มือเริ่มต้น**: `REALTIME-SETUP.md`
 2. **อ่านคู่มือละเอียด**: `README-firebase.md`
-3. **ตั้งค่า Firebase**: ไปที่หน้า `firebase-toggle.html`
-
-> 💡 **หมายเหตุ**: ระบบสามารถใช้งานได้ทันทีด้วย localStorage โดยไม่ต้องตั้งค่า Firebase
+3. ตรวจสอบสถานะการเชื่อมต่อได้ที่หน้า `firebase-toggle.html` (ไม่มีตัวเลือก Offline)
 
 ## 📁 Project Structure
 
@@ -32,7 +29,7 @@ item-tracker-web/
 │   ├── admin.html              # เพิ่มข้อมูลสินค้า (Admin)
 │   ├── admin-ops.html          # แผงจัดการสินค้า (Admin)
 │   ├── history.html            # ประวัติการสั่งซื้อ
-│   ├── firebase-toggle.html    # ตั้งค่า Firebase Mode
+│   ├── firebase-toggle.html    # ตรวจสอบสถานะ Firebase
 │   ├── firebase-config.js      # Firebase configuration
 │   ├── firebase-utils.js       # Firebase utility functions
 │   ├── main.css                # CSS styles
@@ -45,22 +42,10 @@ item-tracker-web/
 
 ## 🛠️ Setup Instructions
 
-### วิธีที่ 1: ใช้งานแบบธรรมดา (Offline Mode)
-
-1. เปิดไฟล์ `public/index.html` ในเบราว์เซอร์
-2. เริ่มใช้งานได้เลย! (ข้อมูลจะเก็บใน localStorage)
-
-### วิธีที่ 2: ใช้งานแบบ Real-time (ต้องตั้งค่า Firebase)
-
 1. **ตั้งค่า Firebase**:
    - ดูคู่มือใน `REALTIME-SETUP.md` (เริ่มต้น)
    - หรือ `README-firebase.md` (ละเอียด)
-
-2. **เปิดใช้งาน Real-time Mode**:
-   - ไปที่หน้า `firebase-toggle.html`
-   - คลิก "🔥 เปิดใช้ Firebase (Real-time)"
-
-3. **พร้อมใช้งาน!** ทุกคนจะเห็นข้อมูลที่อัพเดทแบบทันที
+2. เปิดเว็บผ่าน HTTPS หรือ localhost แล้วระบบจะเชื่อม Firebase แบบเรียลไทม์โดยอัตโนมัติ
 
 ---
 
@@ -75,18 +60,14 @@ item-tracker-web/
 
 1. ไปที่หน้าแรก
 2. คลิกปุ่ม 🦔 (มุมขวาบน)
-3. เมื่อเปิด Firebase Mode ให้ลงชื่อเข้าใช้ด้วยบัญชี Google ที่ UID ได้รับอนุญาตใน `adminUids`
-4. Offline Mode เก็บข้อมูลในเบราว์เซอร์เครื่องนั้นเท่านั้น และไม่ใช่ระบบยืนยันตัวตน
+3. ลงชื่อเข้าใช้ด้วย Google ที่ยืนยันอีเมล `tuna3005u@gmail.com` หรือ UID ที่ได้รับอนุญาตใน `adminUids`
 
 ---
 
 ## 💡 Tips
 
-- **Real-time Mode**: เหมาะสำหรับใช้งานจริง หลายคนดูพร้อมกันได้
-- **Offline Mode**: เหมาะสำหรับทดสอบหรือใช้งานคนเดียว
-- สามารถสลับระหว่างโหมดได้ตลอดเวลา
-- ข้อมูลใน localStorage จะยังอยู่แม้เปิด Firebase Mode
-- ใน Firebase Mode รายการสั่งซื้ออ่านได้สาธารณะ ห้ามบันทึกข้อมูลลับหรือข้อมูลส่วนตัว
+- ระบบต้องเชื่อมต่อ Firebase; จะไม่สลับไปใช้ localStorage เมื่อ Firebase ไม่พร้อม
+- รายการสั่งซื้ออ่านได้สาธารณะ ห้ามบันทึกข้อมูลลับหรือข้อมูลส่วนตัว
 
 ---
 

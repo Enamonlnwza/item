@@ -52,6 +52,7 @@ let firebaseAdminCallbacks = [];
 let firebaseAdminGate = null;
 let firebaseAdminMessage = null;
 let firebaseAdminSignOutButton = null;
+const FIREBASE_ADMIN_EMAIL = 'tuna3005u@gmail.com';
 
 function getFirebaseAdminGate() {
     if (firebaseAdminGate) {
@@ -65,14 +66,98 @@ function getFirebaseAdminGate() {
     firebaseAdminGate.innerHTML = `
         <div class="modal">
             <h3>เข้าสู่ระบบผู้ดูแล</h3>
-            <p>ใช้บัญชี Google ที่ได้รับสิทธิ์ผู้ดูแล</p>
-            <button id="firebaseAdminSignIn" class="admin-btn" type="button">เข้าสู่ระบบด้วย Google</button>
-            <p id="firebaseAdminMessage" role="status" style="margin-top:12px"></p>
+            <p>เลือกวิธีเข้าสู่ระบบ</p>
+            <div id="firebaseAdminSignInOptions">
+                <button id="firebaseAdminSignIn" class="admin-btn" type="button">เข้าสู่ระบบด้วยบัญชี Google</button>
+                <button id="firebaseAdminShowCode" class="admin-btn small back-btn" type="button" style="display:none">เข้าสู่ระบบด้วยรหัสสำรอง</button>
+            </div>
+            <div id="firebaseAdminCodePanel" style="display:none">
+                <form id="firebaseAdminCodeForm">
+                    <label for="firebaseAdminCode">รหัสสำรอง</label>
+                    <input id="firebaseAdminCode" class="admin-input" type="password" autocomplete="off" maxlength="256" required>
+                    <button id="firebaseAdminSubmitCode" class="admin-btn" type="submit">เข้าสู่ระบบด้วยรหัส</button>
+                </form>
+                <button id="firebaseAdminBackToMethods" class="admin-btn small back-btn" type="button">กลับไปเลือกวิธี</button>
+            </div>
+            <p id="firebaseAdminMessage" role="status" aria-live="polite" style="margin-top:12px"></p>
             <button id="firebaseAdminSignOut" class="admin-btn small back-btn" type="button" style="display:none">เปลี่ยนบัญชี</button>
         </div>
     `;
     document.body.appendChild(firebaseAdminGate);
     firebaseAdminMessage = firebaseAdminGate.querySelector('#firebaseAdminMessage');
+
+    const signInOptions = firebaseAdminGate.querySelector('#firebaseAdminSignInOptions');
+    const codePanel = firebaseAdminGate.querySelector('#firebaseAdminCodePanel');
+    const codeInput = firebaseAdminGate.querySelector('#firebaseAdminCode');
+    const codeForm = firebaseAdminGate.querySelector('#firebaseAdminCodeForm');
+    const submitCodeButton = firebaseAdminGate.querySelector('#firebaseAdminSubmitCode');
+    const showCodeButton = firebaseAdminGate.querySelector('#firebaseAdminShowCode');
+    const hostname = window.location.hostname.toLowerCase();
+    const isNetlifyHost = hostname.endsWith('.netlify.app');
+    showCodeButton.style.display = isNetlifyHost ? 'block' : 'none';
+
+    showCodeButton.addEventListener('click', function() {
+        firebaseAdminMessage.textContent = '';
+        signInOptions.style.display = 'none';
+        codePanel.style.display = 'block';
+        codeInput.focus();
+    });
+
+    firebaseAdminGate.querySelector('#firebaseAdminBackToMethods').addEventListener('click', function() {
+        firebaseAdminMessage.textContent = '';
+        codeInput.value = '';
+        codePanel.style.display = 'none';
+        signInOptions.style.display = 'block';
+    });
+
+    codeForm.addEventListener('submit', async function(event) {
+        event.preventDefault();
+        const code = codeInput.value;
+        if (!code) {
+            firebaseAdminMessage.textContent = 'กรุณากรอกรหัสสำรอง';
+            return;
+        }
+        if (!auth) {
+            firebaseAdminMessage.textContent = 'Firebase Authentication ยังไม่พร้อมใช้งาน';
+            return;
+        }
+
+        submitCodeButton.disabled = true;
+        firebaseAdminMessage.textContent = 'กำลังตรวจสอบรหัส...';
+        try {
+            const response = await fetch('/.netlify/functions/admin-fallback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code })
+            });
+            let result;
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error('เซิร์ฟเวอร์ส่งข้อมูลไม่ถูกต้อง');
+            }
+
+            if (!response.ok) {
+                throw new Error(result.error || 'เข้าสู่ระบบด้วยรหัสไม่สำเร็จ');
+            }
+            if (typeof result.customToken !== 'string' || !result.customToken) {
+                throw new Error('เซิร์ฟเวอร์ไม่ได้ส่ง token สำหรับเข้าสู่ระบบ');
+            }
+
+            await auth.signInWithCustomToken(result.customToken);
+            firebaseAdminMessage.textContent = '';
+        } catch (error) {
+            console.error('Firebase fallback sign-in failed:', error.code || error.message);
+            if (error.code === 'auth/unauthorized-domain') {
+                firebaseAdminMessage.textContent = `โดเมน ${window.location.hostname} ยังไม่ได้รับอนุญาตใน Firebase Authentication → Settings → Authorized domains`;
+            } else {
+                firebaseAdminMessage.textContent = error.message || 'เข้าสู่ระบบด้วยรหัสไม่สำเร็จ';
+            }
+        } finally {
+            codeInput.value = '';
+            submitCodeButton.disabled = false;
+        }
+    });
 
     firebaseAdminGate.querySelector('#firebaseAdminSignIn').addEventListener('click', async function() {
         const provider = new firebase.auth.GoogleAuthProvider();
@@ -146,15 +231,7 @@ function getFirebaseAdminSignOutButton() {
 }
 
 function requireFirebaseAdmin(onAuthorized) {
-    if (!useFirebase()) {
-        if (onAuthorized) {
-            Promise.resolve().then(onAuthorized).catch((error) => {
-                console.error('Local admin action failed:', error);
-                alert('เกิดข้อผิดพลาด: ' + error.message);
-            });
-        }
-        return;
-    }
+    useFirebase();
 
     if (firebaseAdminAuthorized) {
         if (onAuthorized) {
@@ -208,10 +285,13 @@ function requireFirebaseAdmin(onAuthorized) {
         }
 
         try {
-            const snapshot = await db.ref(`adminUids/${encodeURIComponent(user.uid)}`).once('value');
-            if (snapshot.val() !== true) {
-                firebaseAdminMessage.textContent = `ยังไม่มีสิทธิ์ผู้ดูแล บันทึก UID นี้ใน Realtime Database ที่ adminUids/${user.uid} ด้วยค่า true แล้วโหลดหน้านี้ใหม่`;
-                return;
+            const hasAllowedEmail = user.email && user.email.toLowerCase() === FIREBASE_ADMIN_EMAIL;
+            if (!hasAllowedEmail) {
+                const snapshot = await db.ref(`adminUids/${encodeURIComponent(user.uid)}`).once('value');
+                if (snapshot.val() !== true) {
+                    firebaseAdminMessage.textContent = `ยังไม่มีสิทธิ์ผู้ดูแล อีเมลที่อนุญาตคือ ${FIREBASE_ADMIN_EMAIL} หรือบันทึก UID นี้ใน Realtime Database ที่ adminUids/${user.uid} ด้วยค่า true`;
+                    return;
+                }
             }
 
             if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
@@ -237,39 +317,33 @@ function isFirebaseReady() {
     return typeof firebase !== 'undefined' && db !== null;
 }
 
-// ใช้ Firebase หรือ localStorage ตามการตั้งค่า
+// ระบบนี้ใช้ Firebase Real-time เท่านั้น
 function useFirebase() {
-    return isFirebaseReady() && localStorage.getItem('useFirebase') === 'true';
+    if (!isFirebaseReady()) {
+        throw new Error('Firebase ยังไม่พร้อมใช้งาน กรุณาตรวจสอบ firebase-config.js และการเชื่อมต่อ');
+    }
+    return true;
 }
 
 // ============ Orders Management ============
 
 // ดึงข้อมูล orders ทั้งหมด (real-time listener)
 function subscribeOrders(callback) {
-    if (!useFirebase()) {
-        // Fallback to localStorage
-        const orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        callback(orders);
-        return null; // ไม่มี unsubscribe function สำหรับ localStorage
-    }
-    
+    useFirebase();
+
     const ordersRef = db.ref('orders');
     const listener = ordersRef.on('value', (snapshot) => {
         const data = normalizeCustomerRecords(snapshot.val());
         callback(data);
     });
-    
+
     // return unsubscribe function
     return () => ordersRef.off('value', listener);
 }
 
 // ดึงข้อมูล orders ของลูกค้าบางคน (real-time listener)
 function subscribeCustomerOrders(customerName, callback) {
-    if (!useFirebase()) {
-        const orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        callback(orders[customerName] || []);
-        return null;
-    }
+    useFirebase();
     
     const customerRef = db.ref(`orders/${firebaseCustomerKey(customerName)}`);
     const listener = customerRef.on('value', (snapshot) => {
@@ -282,10 +356,8 @@ function subscribeCustomerOrders(customerName, callback) {
 
 // ดึงข้อมูล orders (ครั้งเดียว, ไม่ real-time)
 async function getOrders() {
-    if (!useFirebase()) {
-        return JSON.parse(localStorage.getItem('orders') || '{}');
-    }
-    
+    useFirebase();
+
     try {
         const snapshot = await db.ref('orders').once('value');
         return normalizeCustomerRecords(snapshot.val());
@@ -297,14 +369,8 @@ async function getOrders() {
 
 // เพิ่ม order ใหม่
 async function addOrder(customerName, orderData) {
-    if (!useFirebase()) {
-        let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        if (!orders[customerName]) orders[customerName] = [];
-        orders[customerName].push(orderData);
-        localStorage.setItem('orders', JSON.stringify(orders));
-        return Promise.resolve();
-    }
-    
+    useFirebase();
+
     try {
         const customerRef = db.ref(`orders/${firebaseCustomerKey(customerName)}`);
         const result = await customerRef.transaction((currentOrders) => {
@@ -323,15 +389,8 @@ async function addOrder(customerName, orderData) {
 
 // อัพเดท order
 async function updateOrder(customerName, orderIndex, orderData) {
-    if (!useFirebase()) {
-        let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        if (orders[customerName] && orders[customerName][orderIndex]) {
-            orders[customerName][orderIndex] = orderData;
-            localStorage.setItem('orders', JSON.stringify(orders));
-        }
-        return Promise.resolve();
-    }
-    
+    useFirebase();
+
     try {
         const orderRef = db.ref(`orders/${firebaseCustomerKey(customerName)}/${orderIndex}`);
         await orderRef.set(orderData);
@@ -343,18 +402,8 @@ async function updateOrder(customerName, orderIndex, orderData) {
 
 // ลบ order
 async function deleteOrder(customerName, orderIndex) {
-    if (!useFirebase()) {
-        let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        if (orders[customerName]) {
-            orders[customerName].splice(orderIndex, 1);
-            if (orders[customerName].length === 0) {
-                delete orders[customerName];
-            }
-            localStorage.setItem('orders', JSON.stringify(orders));
-        }
-        return Promise.resolve();
-    }
-    
+    useFirebase();
+
     try {
         if (!Number.isInteger(orderIndex) || orderIndex < 0) {
             throw new Error('Invalid order index');
@@ -381,12 +430,8 @@ async function deleteOrder(customerName, orderIndex) {
 
 // ดึงข้อมูล delivered orders ทั้งหมด (real-time listener)
 function subscribeDeliveredOrders(callback) {
-    if (!useFirebase()) {
-        const delivered = JSON.parse(localStorage.getItem('deliveredOrders') || '{}');
-        callback(delivered);
-        return null;
-    }
-    
+    useFirebase();
+
     const deliveredRef = db.ref('deliveredOrders');
     const listener = deliveredRef.on('value', (snapshot) => {
         const data = normalizeCustomerRecords(snapshot.val());
@@ -398,10 +443,8 @@ function subscribeDeliveredOrders(callback) {
 
 // ดึงข้อมูล delivered orders (ครั้งเดียว)
 async function getDeliveredOrders() {
-    if (!useFirebase()) {
-        return JSON.parse(localStorage.getItem('deliveredOrders') || '{}');
-    }
-    
+    useFirebase();
+
     try {
         const snapshot = await db.ref('deliveredOrders').once('value');
         return normalizeCustomerRecords(snapshot.val());
@@ -413,14 +456,8 @@ async function getDeliveredOrders() {
 
 // เพิ่ม delivered order
 async function addDeliveredOrder(customerName, orderData) {
-    if (!useFirebase()) {
-        let delivered = JSON.parse(localStorage.getItem('deliveredOrders') || '{}');
-        if (!delivered[customerName]) delivered[customerName] = [];
-        delivered[customerName].push(orderData);
-        localStorage.setItem('deliveredOrders', JSON.stringify(delivered));
-        return Promise.resolve();
-    }
-    
+    useFirebase();
+
     try {
         const customerRef = db.ref(`deliveredOrders/${firebaseCustomerKey(customerName)}`);
         const result = await customerRef.transaction((currentOrders) => {
@@ -439,27 +476,8 @@ async function addDeliveredOrder(customerName, orderData) {
 
 // ย้าย order ไปยัง delivered orders
 async function moveOrderToDelivered(customerName, orderIndex) {
-    if (!useFirebase()) {
-        let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-        let delivered = JSON.parse(localStorage.getItem('deliveredOrders') || '{}');
-        
-        if (orders[customerName] && orders[customerName][orderIndex]) {
-            const item = orders[customerName].splice(orderIndex, 1)[0];
-            if (orders[customerName].length === 0) delete orders[customerName];
-            
-            if (!delivered[customerName]) delivered[customerName] = [];
-            const migrated = Object.assign({}, item, { 
-                deliveredAt: Date.now(), 
-                status: 'ได้รับแล้ว' 
-            });
-            delivered[customerName].push(migrated);
-            
-            localStorage.setItem('orders', JSON.stringify(orders));
-            localStorage.setItem('deliveredOrders', JSON.stringify(delivered));
-        }
-        return Promise.resolve();
-    }
-    
+    useFirebase();
+
     try {
         // ดึง order ที่ต้องการย้าย
         const orderRef = db.ref(`orders/${firebaseCustomerKey(customerName)}/${orderIndex}`);
@@ -489,21 +507,10 @@ async function moveOrderToDelivered(customerName, orderIndex) {
 
 // ============ Helper Functions ============
 
-// สลับการใช้งาน Firebase หรือ localStorage
-function toggleFirebaseMode(enable) {
-    if (enable && !isFirebaseReady()) {
-        alert('⚠️ Firebase ยังไม่ได้ตั้งค่า กรุณาตรวจสอบ firebase-config.js');
-        return false;
-    }
-    localStorage.setItem('useFirebase', enable ? 'true' : 'false');
-    return true;
-}
-
 // ตรวจสอบสถานะ Firebase
 function getFirebaseStatus() {
     return {
-        ready: isFirebaseReady(),
-        enabled: useFirebase()
+        ready: isFirebaseReady()
     };
 }
 

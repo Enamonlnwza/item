@@ -8,7 +8,7 @@
 3. [กำหนดค่า Firebase Config](#กำหนดค่า-firebase-config)
 4. [เผยแพร่ Database Rules](#เผยแพร่-database-rules)
 5. [เปิด Firebase Authentication](#เปิด-firebase-authentication-และกำหนดผู้ดูแล)
-6. [เปิดใช้งาน Firebase Mode](#เปิดใช้งาน-firebase-mode)
+6. [ใช้งาน Firebase Real-time](#ใช้งาน-firebase-real-time)
 7. [ทดสอบการทำงาน](#ทดสอบการทำงาน)
 
 ---
@@ -54,9 +54,9 @@
 
 เปิด Realtime Database → **Rules** แล้ววางเนื้อหาจาก [`database.rules.json`](./database.rules.json) จากนั้นกด **Publish** ก่อนตั้งค่าผู้ดูแล
 
-กฎอนุญาตให้ทุกคนอ่าน `orders` และ `deliveredOrders` เพื่อคงการค้นหา/ดูรายการสาธารณะ แต่อนุญาตให้เขียนได้เฉพาะผู้ใช้ที่ยืนยันอีเมลแล้วและ UID อยู่ใน `adminUids` เท่านั้น ดังนั้นชื่อลูกค้าและรายละเอียดสินค้าในสอง path นี้ยังเป็นข้อมูลสาธารณะ ห้ามเก็บข้อมูลส่วนตัวหรือข้อมูลลับไว้ที่นี่
+กฎอนุญาตให้ทุกคนอ่าน `orders` และ `deliveredOrders` เพื่อคงการค้นหา/ดูรายการสาธารณะ แต่อนุญาตให้เขียนได้เฉพาะผู้ใช้ที่ยืนยันอีเมล `tuna3005u@gmail.com` หรือ UID ที่อยู่ใน `adminUids` เท่านั้น ดังนั้นชื่อลูกค้าและรายละเอียดสินค้าในสอง path นี้ยังเป็นข้อมูลสาธารณะ ห้ามเก็บข้อมูลส่วนตัวหรือข้อมูลลับไว้ที่นี่
 
-**ก่อนเปิด Firebase Mode:** ตรวจสอบว่าได้ Publish กฎแล้ว ในโปรเจกต์ `enamon-41731` กฎที่ Console แสดงอยู่ยังอนุญาตอ่านและเขียนที่ root จึงห้ามเปิดใช้งาน Firebase Mode จนกว่าจะเปลี่ยนเป็นกฎจากไฟล์นี้ หาก Console แจ้งว่าต้องใช้สิทธิ์เจ้าของโปรเจกต์ ให้ผู้มีสิทธิ์ดำเนินการแทน โปรเจกต์นี้ยังมี path `/transactions` ซึ่งกฎชุดนี้ตั้งใจปิดสิทธิ์ไว้; ข้อมูลเดิมจะไม่ถูกลบ แต่แอป `expense-tracker-web` อาจอ่านหรือเขียน path นี้ไม่ได้
+**ก่อนใช้งาน:** ตรวจสอบว่าได้ Publish กฎแล้ว ในโปรเจกต์ `enamon-41731` กฎที่ Console แสดงอยู่ยังอนุญาตอ่านและเขียนที่ root จึงห้ามใช้งานจนกว่าจะเปลี่ยนเป็นกฎจากไฟล์นี้ หาก Console แจ้งว่าต้องใช้สิทธิ์เจ้าของโปรเจกต์ ให้ผู้มีสิทธิ์ดำเนินการแทน โปรเจกต์นี้ยังมี path `/transactions` ซึ่งกฎชุดนี้ตั้งใจปิดสิทธิ์ไว้; ข้อมูลเดิมจะไม่ถูกลบ แต่แอป `expense-tracker-web` อาจอ่านหรือเขียน path นี้ไม่ได้
 
 ## 5. เปิด Firebase Authentication และกำหนดผู้ดูแล
 
@@ -64,33 +64,18 @@
 2. เปิดใช้งาน **Google** provider
 3. ใน **Authentication → Settings → Authorized domains** เพิ่มโดเมนที่ใช้เปิดเว็บ
    - ใช้เว็บผ่าน HTTPS หรือ localhost; การเปิดไฟล์ด้วย `file://` ใช้ Google popup ไม่ได้
-4. เปิดหน้า `firebase-toggle.html` แล้วกด **เปิดใช้ Firebase**
-5. เข้า `admin.html` แล้วเลือก **เข้าสู่ระบบด้วย Google**
-6. สำหรับบัญชีที่ยังไม่มีสิทธิ์ หน้าเว็บจะแสดง UID ให้คัดลอก
-7. ใน Realtime Database → **Data** เพิ่ม `adminUids/<UID>` ด้วยค่า boolean `true`
+4. เปิดหน้า `admin.html` แล้วเลือก **เข้าสู่ระบบด้วย Google**
+5. ใช้บัญชี `tuna3005u@gmail.com` ที่ยืนยันอีเมลแล้วเพื่อเข้าเป็นแอดมิน
+6. สำหรับบัญชีอื่นที่ต้องอนุญาต ให้เพิ่ม `adminUids/<UID>` ใน Realtime Database → **Data** ด้วยค่า boolean `true`
    - ใช้ boolean จริง ไม่ใช่ข้อความ `"true"`
    - เพิ่มเฉพาะ UID ของบัญชีที่เชื่อถือ
 8. โหลดหน้า admin ใหม่ แล้วลงชื่อเข้าใช้ด้วยบัญชี Google ที่อนุญาต
 
 ---
 
-## 6. เปิดใช้งาน Firebase Mode
+## 6. ใช้งาน Firebase Real-time
 
-เมื่อตั้งค่า Firebase เรียบร้อยแล้ว คุณสามารถเปิดใช้งานได้ 2 วิธี:
-
-### วิธีที่ 1: เปิดใช้งานผ่านหน้า Settings (แนะนำ)
-- ไปที่หน้า `firebase-toggle.html`
-- คลิกปุ่ม "🔥 เปิดใช้ Firebase (Real-time)"
-
-### วิธีที่ 2: เปิดใช้งานผ่าน Console
-1. เปิดหน้าเว็บในเบราว์เซอร์
-2. เปิด Developer Console (กด F12)
-3. พิมพ์คำสั่งนี้:
-
-```javascript
-localStorage.setItem('useFirebase', 'true');
-location.reload();
-```
+เมื่อตั้งค่าและ Publish Rules แล้ว แอปจะเชื่อม Firebase Real-time โดยอัตโนมัติ ไม่ต้องเปิดโหมดใน Settings; หน้า `firebase-toggle.html` ใช้ดูสถานะเท่านั้น
 
 ---
 
@@ -99,7 +84,7 @@ location.reload();
 ### การทดสอบ Real-time Sync
 
 1. **เปิด 2 หน้าต่างของเบราว์เซอร์** (หรือ 2 เบราว์เซอร์)
-2. **เปิดใช้งาน Firebase mode** ในทั้ง 2 หน้าต่าง (ดูวิธีที่ 1 ด้านบน)
+2. ตรวจสอบว่าทั้งสองหน้าต่างเชื่อมต่อ Firebase ได้
 3. **หน้าต่างที่ 1**: ลงชื่อเข้าใช้ด้วย Google ที่ได้รับสิทธิ์ แล้วไปหน้า `admin.html` เพื่อเพิ่มสินค้า
 4. **หน้าต่างที่ 2**: เปิดหน้า `order-list.html` ของลูกค้านั้น
 5. **ตรวจสอบ**: หน้าต่างที่ 2 ควรเห็นสินค้าใหม่แบบทันทีโดยไม่ต้อง refresh!
@@ -133,20 +118,20 @@ deliveredOrders/
 ### ปัญหา: "Permission denied"
 **แก้ไข:**
 - ตรวจสอบว่า Authentication เปิด Google provider แล้ว
-- ตรวจสอบว่า UID ของบัญชีอยู่ใน `adminUids` และค่าที่ตั้งเป็น boolean `true`
+- ตรวจสอบว่าอีเมลเป็น `tuna3005u@gmail.com` หรือ UID ของบัญชีอยู่ใน `adminUids` และค่าที่ตั้งเป็น boolean `true`
 - ตรวจสอบว่าได้ Publish กฎจาก `database.rules.json` แล้ว
 - การอ่านข้อมูลยังเป็นสาธารณะ แต่การเขียนต้องลงชื่อเข้าใช้ด้วยบัญชีผู้ดูแล
 
 ### ปัญหา: ข้อมูลไม่ sync แบบ real-time
 **แก้ไข:**
-- ตรวจสอบว่าเปิดใช้งาน Firebase mode แล้ว (`localStorage.getItem('useFirebase') === 'true'`)
+- ตรวจสอบการเชื่อมต่อ Firebase และค่า `databaseURL` ใน config
 - ตรวจสอบ console สำหรับ error messages
 - ตรวจสอบ Firebase config โดยเฉพาะ `databaseURL`
 
 ### ปัญหา: ข้อมูลหายไป
 **แก้ไข:**
 - ตรวจสอบว่าไม่ได้ลบข้อมูลใน Firebase Console
-- ข้อมูลยังอยู่ใน localStorage ถ้ายังไม่เปิด Firebase mode
+- ระบบใช้ Firebase เท่านั้น; ตรวจสอบการเชื่อมต่อและฐานข้อมูลใน Firebase Console
 
 ---
 
