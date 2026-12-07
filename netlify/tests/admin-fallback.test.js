@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createHandler, handler } = require('./admin-fallback');
+const { createHandler, handler } = require('../functions/admin-fallback');
 
 function createFakeFirebaseAdmin(options) {
     const attempts = new Map();
@@ -118,7 +118,7 @@ test('rejects invalid requests before attempting Firebase authentication', async
     }
 });
 
-test('issues custom tokens only for the configured, verified admin and rate-limits guesses', async () => {
+test('issues fallback tokens only for the configured, verified admin and rate-limits guesses', async () => {
     const environment = {
         ADMIN_FALLBACK_CODE: 'a'.repeat(24),
         ADMIN_FALLBACK_UID: 'admin-uid',

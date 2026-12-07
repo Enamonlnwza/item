@@ -10,7 +10,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "test:functions": "node --test netlify/functions/admin-fallback.test.js",
+    "test:functions": "node --test netlify/tests/admin-fallback.test.js",
     "eject": "react-scripts eject"
   },
   "keywords": [
