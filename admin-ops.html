@@ -211,22 +211,14 @@
                 // Insert back at previous index
                 customerOrders.splice(lastDeleted.idx, 0, lastDeleted.item);
                 
-                // Update in Firebase or localStorage
-                if (useFirebase()) {
-                    const customerRef = db.ref(`orders/${firebaseCustomerKey(lastDeleted.customer)}`);
-                    const result = await customerRef.transaction((currentOrders) => {
-                        const orders = Array.isArray(currentOrders) ? currentOrders.slice() : [];
-                        orders.splice(lastDeleted.idx, 0, lastDeleted.item);
-                        return orders;
-                    });
-                    if (!result.committed) {
-                        throw new Error('Unable to restore order');
-                    }
-                } else {
-                    let orders = JSON.parse(localStorage.getItem('orders') || '{}');
-                    if (!orders[lastDeleted.customer]) orders[lastDeleted.customer] = [];
-                    orders[lastDeleted.customer] = customerOrders;
-                    localStorage.setItem('orders', JSON.stringify(orders));
+                const customerRef = db.ref(`orders/${firebaseCustomerKey(lastDeleted.customer)}`);
+                const result = await customerRef.transaction((currentOrders) => {
+                    const orders = Array.isArray(currentOrders) ? currentOrders.slice() : [];
+                    orders.splice(lastDeleted.idx, 0, lastDeleted.item);
+                    return orders;
+                });
+                if (!result.committed) {
+                    throw new Error('Unable to restore order');
                 }
                 
                 snackbar.style.display = 'none';
@@ -314,12 +306,9 @@
         });
 
         // initial load
-        if (useFirebase()) {
-            requireFirebaseAdmin();
-            startRealtimeSync();
-        } else {
-            getOrders().then(loadCustomers);
-        }
+        useFirebase();
+        requireFirebaseAdmin();
+        startRealtimeSync();
 
         // Cleanup on page unload
         window.addEventListener('beforeunload', function() {

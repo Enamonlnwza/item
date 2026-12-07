@@ -134,14 +134,8 @@
         }
 
         // initial render และ start real-time sync
-        if (useFirebase()) {
-            // ใช้ Firebase real-time
-            startRealtimeSync();
-        } else {
-            // Fallback to localStorage
-            const orders = JSON.parse(localStorage.getItem('orders') || '{}');
-            renderList(orders[customer] || []);
-        }
+        useFirebase();
+        startRealtimeSync();
 
         // Cleanup on page unload
         window.addEventListener('beforeunload', function() {
